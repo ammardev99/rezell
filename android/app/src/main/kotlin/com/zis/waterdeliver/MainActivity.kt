@@ -1,4 +1,4 @@
-package com.example.rezell
+package com.zis.waterdeliver
 
 import io.flutter.embedding.android.FlutterActivity
 

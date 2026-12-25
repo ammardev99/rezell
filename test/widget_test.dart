@@ -1,28 +1,59 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:rezell/app/router.dart';
+import 'package:rezell/data/models/enums.dart';
+import 'package:rezell/features/orders/order_type_chooser_sheet.dart';
+
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    // await tester.pumpWidget(const MyApp());
+  testWidgets('AppRouter exposes expected route constants', (tester) async {
+    expect(AppRouter.splash, '/');
+    expect(AppRouter.shell, '/shell');
+    expect(AppRouter.orderEntry, '/order-entry');
+    expect(AppRouter.guestOrder, '/guest-order');
+    expect(AppRouter.localOrder, '/local-order');
+    expect(AppRouter.routes.containsKey(AppRouter.orderEntry), isTrue);
+    expect(AppRouter.routes.containsKey(AppRouter.guestOrder), isTrue);
+    expect(AppRouter.routes.containsKey(AppRouter.localOrder), isTrue);
+  });
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+  testWidgets('OrderTypeChooserSheet.show returns null when dismissed', (tester) async {
+    OrderSource? result;
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: ElevatedButton(
+              onPressed: () async {
+                result = await OrderTypeChooserSheet.show(context);
+              },
+              child: const Text('Open'),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Open'));
+    await tester.pumpAndSettle();
+
+    // Dismiss the modal barrier.
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
+
+    expect(result, isNull);
+  });
+
+  testWidgets('Guest order route builds without throwing', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        routes: AppRouter.routes,
+        initialRoute: AppRouter.guestOrder,
+      ),
+    );
+
     await tester.pump();
-
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 }
