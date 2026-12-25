@@ -5,7 +5,7 @@
 
 enum OrderSource {
   guest('Guest'),
-  local('Local Customer'),
+  local('Customer'),
   customerApp('Customer App'); // reserved for V2
 
   final String label;
@@ -14,7 +14,7 @@ enum OrderSource {
 
 enum OrderStatus {
   pending('Pending'),
-  outForDelivery('Out for Delivery'),
+  outForDelivery('Onway'),
   delivered('Delivered'),
   cancelled('Cancelled');
 

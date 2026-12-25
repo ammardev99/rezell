@@ -4,7 +4,8 @@
 // Stored in the `orders` box, keyed by order id.
 
 import 'package:hive_ce/hive.dart';
-import 'package:hive_ce/hive_ce.dart';
+
+import '../../core/phone_normalizer.dart';
 import '../models/enums.dart';
 import '../models/order.dart';
 
@@ -16,7 +17,9 @@ class OrderRepository {
 
   Box get _box {
     if (!Hive.isBoxOpen(_boxName)) {
-      throw StateError('Hive box "$_boxName" is not open. Init Hive in main.dart.');
+      throw StateError(
+        'Hive box "$_boxName" is not open. Init Hive in main.dart.',
+      );
     }
     return Hive.box(_boxName);
   }
@@ -77,14 +80,18 @@ class OrderRepository {
     await _box.delete(id);
   }
 
+  Future<void> clearAll() async {
+    await _box.clear();
+  }
+
   /// Flexible filter. All parameters are optional.
   List<Order> filter({
-    DateTime? fromDate,       // inclusive (start of day)
-    DateTime? toDate,         // inclusive (end of day)
+    DateTime? fromDate, // inclusive (start of day)
+    DateTime? toDate, // inclusive (end of day)
     OrderStatus? status,
     PaymentStatus? paymentStatus,
     OrderSource? source,
-    String? customerId,       // normalized phone for local orders
+    String? customerId, // normalized phone for local orders
   }) {
     Iterable<Order> result = getAll();
 
@@ -93,8 +100,11 @@ class OrderRepository {
       result = result.where((o) => !o.createdAt.isBefore(from));
     }
     if (toDate != null) {
-      final to = DateTime(toDate.year, toDate.month, toDate.day)
-          .add(const Duration(days: 1));
+      final to = DateTime(
+        toDate.year,
+        toDate.month,
+        toDate.day,
+      ).add(const Duration(days: 1));
       result = result.where((o) => o.createdAt.isBefore(to));
     }
     if (status != null) {
@@ -121,17 +131,12 @@ class OrderRepository {
   /// Today's orders.
   List<Order> getToday() {
     final now = DateTime.now();
-    return filter(
-      fromDate: now,
-      toDate: now,
-    );
+    return filter(fromDate: now, toDate: now);
   }
 
   /// Orders that still need action (pending or out for delivery).
   List<Order> getOpen() {
-    return getAll()
-        .where((o) => o.isOpen)
-        .toList();
+    return getAll().where((o) => o.isOpen).toList();
   }
 
   /// Aggregated summary for a day (defaults to today).
@@ -165,15 +170,7 @@ class OrderRepository {
     );
   }
 
-  // Local copy so this file doesn't need to import customer_repository.
   String _normalizeLikeCustomerRepo(String raw) {
-    final digits = raw.replaceAll(RegExp(r'[^0-9]'), '');
-    if (digits.length == 11 && digits.startsWith('0')) {
-      return '92${digits.substring(1)}';
-    }
-    if (digits.length == 10) {
-      return '92$digits';
-    }
-    return digits;
+    return PhoneNormalizer.normalize(raw);
   }
 }

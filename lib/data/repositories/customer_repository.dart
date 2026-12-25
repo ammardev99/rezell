@@ -5,6 +5,7 @@
 
 import 'package:hive_ce/hive.dart';
 
+import '../../core/phone_normalizer.dart';
 import '../models/customer.dart';
 
 class CustomerRepository {
@@ -23,19 +24,8 @@ class CustomerRepository {
   }
 
   /// Normalize a phone number for use as a stable key.
-  /// MVP assumption: Pakistan (+92). Adjust in one place if needed.
-  ///   "0300-1234567"   -> "923001234567"
-  ///   "+92 300 1234567" -> "923001234567"
-  ///   "3001234567"     -> "923001234567"
   static String normalizePhone(String raw) {
-    final digits = raw.replaceAll(RegExp(r'[^0-9]'), '');
-    if (digits.length == 11 && digits.startsWith('0')) {
-      return '92${digits.substring(1)}';
-    }
-    if (digits.length == 10) {
-      return '92$digits';
-    }
-    return digits;
+    return PhoneNormalizer.normalize(raw);
   }
 
   List<Customer> getAll() {
@@ -68,6 +58,10 @@ class CustomerRepository {
   Future<void> delete(String rawPhone) async {
     final key = normalizePhone(rawPhone);
     await _box.delete(key);
+  }
+
+  Future<void> clearAll() async {
+    await _box.clear();
   }
 
   /// Add [delta] empty bottles of [size] to the customer's balance.

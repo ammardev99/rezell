@@ -1,6 +1,6 @@
 // settings_repository.dart
 //
-// Stores the single Company document in the `settings` box.
+// Company document + onboarding flag.
 
 import 'package:hive_ce/hive.dart';
 
@@ -12,12 +12,11 @@ class SettingsRepository {
 
   static const String _boxName = 'settings';
   static const String _companyKey = 'company';
+  static const String _onboardingKey = 'onboarding_seen';
 
   Box get _box {
     if (!Hive.isBoxOpen(_boxName)) {
-      throw StateError(
-        'Hive box "$_boxName" is not open. Init Hive in main.dart.',
-      );
+      throw StateError('Hive box "$_boxName" is not open.');
     }
     return Hive.box(_boxName);
   }
@@ -31,11 +30,22 @@ class SettingsRepository {
   }
 
   Future<void> saveCompany(Company company) async {
-    final stamped = company.copyWith(updatedAt: DateTime.now());
-    await _box.put(_companyKey, stamped.toMap());
+    await _box.put(
+      _companyKey,
+      company.copyWith(updatedAt: DateTime.now()).toMap(),
+    );
   }
 
   Future<void> deleteCompany() async {
     await _box.delete(_companyKey);
   }
+
+  Future<void> clearAll() async {
+    await _box.clear();
+  }
+
+  bool hasSeenOnboarding() =>
+      _box.get(_onboardingKey, defaultValue: false) as bool;
+
+  Future<void> markOnboardingSeen() => _box.put(_onboardingKey, true);
 }

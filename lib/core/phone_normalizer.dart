@@ -1,57 +1,78 @@
 // phone_normalizer.dart
 //
-// Canonical phone-number normalization.
-// MVP assumption: Pakistan (+92). Change _countryCode to port to another market.
-//
-// Examples:
-//   "0300-1234567"    -> "923001234567"
-//   "+92 300 1234567" -> "923001234567"
-//   "3001234567"      -> "923001234567"
-//   "923001234567"    -> "923001234567"
+// Global phone-number normalization & lenient validation.
+// Supports an optional default country calling code (e.g. from company setup)
+// while allowing free-hand international entry and legacy local numbers.
 
 class PhoneNormalizer {
   PhoneNormalizer._();
 
-  static const String _countryCode = '92';
-  static const int _nationalLength = 10; // e.g. 3001234567
+  static final RegExp _nonDigits = RegExp(r'[^0-9]');
+  static final RegExp _digitsOnly = RegExp(r'^[0-9]{6,15}$');
 
-  /// Normalize to digits-only, with country code.
-  /// Returns "" if input has no digits.
-  static String normalize(String raw) {
-    final digits = raw.replaceAll(RegExp(r'[^0-9]'), '');
+  /// Normalize to digits-only.
+  /// - Strips formatting, leading '+', and international '00' exit prefix.
+  /// - If [defaultCountryCode] is provided (e.g. '92', '1', '44'), converts
+  ///   local trunk numbers (e.g. '03327799494' -> '923327799494').
+  static String normalize(String raw, {String? defaultCountryCode}) {
+    var digits = raw.trim().replaceAll(_nonDigits, '');
     if (digits.isEmpty) return '';
 
-    // 03001234567 -> 923001234567
-    if (digits.length == 11 && digits.startsWith('0')) {
-      return '$_countryCode${digits.substring(1)}';
+    if (digits.startsWith('00') && digits.length > 4) {
+      digits = digits.replaceFirst(RegExp(r'^00+'), '');
     }
 
-    // 3001234567 -> 923001234567
-    if (digits.length == _nationalLength) {
-      return '$_countryCode$digits';
+    final cc = defaultCountryCode?.replaceAll(_nonDigits, '') ?? '';
+    if (cc.isNotEmpty && !digits.startsWith(cc)) {
+      // Local trunk format like 03327799494 -> <cc>3327799494
+      if (digits.startsWith('0') && digits.length >= 8 && digits.length <= 12) {
+        final withoutZero = digits.replaceFirst(RegExp(r'^0+'), '');
+        if (withoutZero.isNotEmpty) {
+          return '$cc$withoutZero';
+        }
+      }
     }
 
-    // Already has country code or unusual length — return as-is.
     return digits;
   }
 
-  /// Basic validity check for a Pakistani mobile number.
-  /// Expects `92` + 10 digits, where the national part starts with `3`.
-  static bool isValid(String raw) {
-    final n = normalize(raw);
-    if (n.length != _countryCode.length + _nationalLength) return false;
-    if (!n.startsWith('${_countryCode}3')) return false;
-    return true;
+  /// Lenient check for global/free-hand entry.
+  /// Empty is allowed when [allowEmpty] is true.
+  static bool isValid(
+    String raw, {
+    String? defaultCountryCode,
+    bool allowEmpty = false,
+  }) {
+    final trimmed = raw.trim();
+    if (trimmed.isEmpty) return allowEmpty;
+
+    final normalized = normalize(
+      trimmed,
+      defaultCountryCode: defaultCountryCode,
+    );
+    return _digitsOnly.hasMatch(normalized);
   }
 
-  /// Pretty display: "0300 1234567".
-  /// Falls back to [raw] if it can't be recognized.
-  static String display(String raw) {
-    final n = normalize(raw);
-    if (n.length == 12 && n.startsWith(_countryCode)) {
-      final national = '0${n.substring(2)}'; // 03001234567
-      return '${national.substring(0, 4)} ${national.substring(4)}';
+  /// Human-readable display; falls back to trimmed [raw] if non-standard.
+  static String display(String raw, {String? defaultCountryCode}) {
+    final trimmed = raw.trim();
+    if (trimmed.isEmpty) return '';
+
+    final n = normalize(trimmed, defaultCountryCode: defaultCountryCode);
+    if (!_digitsOnly.hasMatch(n)) return trimmed;
+
+    if (n.length == 12) {
+      return '+${n.substring(0, 2)} ${n.substring(2, 5)} ${n.substring(5)}';
     }
-    return raw;
+    if (n.length == 11 && n.startsWith('1')) {
+      return '+1 ${n.substring(1, 4)} ${n.substring(4, 7)} ${n.substring(7)}';
+    }
+    return '+$n';
+  }
+
+  /// Digits for `tel:` / `https://wa.me/<digits>`.
+  static String digitsForLaunch(String raw, {String? defaultCountryCode}) {
+    final n = normalize(raw, defaultCountryCode: defaultCountryCode);
+    return _digitsOnly.hasMatch(n) ? n : '';
   }
 }

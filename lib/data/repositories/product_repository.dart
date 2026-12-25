@@ -3,6 +3,7 @@
 // CRUD for catalog products. Stored in the `products` box, keyed by product id.
 
 import 'package:hive_ce/hive.dart';
+
 import '../models/product.dart';
 
 class ProductRepository {
@@ -13,7 +14,9 @@ class ProductRepository {
 
   Box get _box {
     if (!Hive.isBoxOpen(_boxName)) {
-      throw StateError('Hive box "$_boxName" is not open. Init Hive in main.dart.');
+      throw StateError(
+        'Hive box "$_boxName" is not open. Init Hive in main.dart.',
+      );
     }
     return Hive.box(_boxName);
   }
@@ -57,6 +60,10 @@ class ProductRepository {
 
   Future<void> delete(String id) async {
     await _box.delete(id);
+  }
+
+  Future<void> clearAll() async {
+    await _box.clear();
   }
 
   Future<void> toggleStock(String id) async {

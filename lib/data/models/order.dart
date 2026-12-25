@@ -35,7 +35,8 @@ class OrderItem {
     required double deposit,
     required int quantity,
   }) {
-    final effective = unitPrice + (productType == ProductType.newBottle ? deposit : 0);
+    final effective =
+        unitPrice + (productType == ProductType.newBottle ? deposit : 0);
     return OrderItem(
       productId: productId,
       productSize: productSize,
@@ -79,27 +80,29 @@ class OrderItem {
 }
 
 class Order {
-  final String id;                       // "" for new (repo assigns on save)
+  final String id; // "" for new (repo assigns on save)
   final OrderSource source;
-  final String? customerId;              // normalized phone for local/customer_app, null for guest
-  final String? customerName;            // guest order (optional)
-  final String? customerPhone;           // guest order (raw, optional)
+  final String?
+  customerId; // normalized phone for local/customer_app, null for guest
+  final String? customerName; // guest order (optional)
+  final String? customerPhone; // guest order (raw, optional)
   final List<OrderItem> items;
-  final double subtotal;                 // sum of item.lineTotal
+  final double subtotal; // sum of item.lineTotal
   final double deliveryFee;
-  final double total;                    // subtotal + deliveryFee
+  final double total; // subtotal + deliveryFee
   final OrderStatus status;
-  final Map<String, int> emptiesReturned; // size -> count returned on this delivery
+  final Map<String, int>
+  emptiesReturned; // size -> count returned on this delivery
   final PaymentStatus paymentStatus;
   final String? notes;
-  final String? deliveryAddress;         // snapshot at order time
+  final String? deliveryAddress; // snapshot at order time
   final double? latitude;
   final double? longitude;
-  final DateTime? scheduledFor;          // reserved for V2
+  final DateTime? scheduledFor; // reserved for V2
   final DateTime createdAt;
   final DateTime? deliveredAt;
   final DateTime? cancelledAt;
-  final int pointsEarned;                // 0 in V1
+  final int pointsEarned; // 0 in V1
 
   const Order({
     required this.id,
@@ -167,8 +170,7 @@ class Order {
   }
 
   /// Total bottles (physical count) in this order.
-  int get totalBottles =>
-      items.fold<int>(0, (sum, i) => sum + i.quantity);
+  int get totalBottles => items.fold<int>(0, (sum, i) => sum + i.quantity);
 
   bool get isGuest => source == OrderSource.guest;
   bool get isLocal => source == OrderSource.local;
@@ -176,10 +178,16 @@ class Order {
       status == OrderStatus.pending || status == OrderStatus.outForDelivery;
 
   String get displayParty {
+    final trimmedName = customerName?.trim();
+    if (trimmedName != null && trimmedName.isNotEmpty) {
+      return trimmedName;
+    }
     if (isGuest) {
-      return (customerName != null && customerName!.isNotEmpty)
-          ? customerName!
-          : (customerPhone ?? 'Guest');
+      final trimmedPhone = customerPhone?.trim();
+      if (trimmedPhone != null && trimmedPhone.isNotEmpty) {
+        return trimmedPhone;
+      }
+      return 'Guest';
     }
     return customerId ?? 'Unknown';
   }
